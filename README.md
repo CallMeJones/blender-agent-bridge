@@ -32,7 +32,7 @@ Blender Agent Bridge is a Blender extension plus a localhost MCP server. It lets
 - Viewport, playblast, inspection-render, thumbnail, and render-job evidence that agents can review before changing the scene.
 - Reversible helper edits with visible **Commit** and **Revert** controls in Blender.
 - Optional session-trusted Python for broad authored work when you deliberately enable **Trust Agent Scripts**.
-- Optional Poly Haven, Sketchfab, Tripo, Meshy, local TripoSR, and self-hosted studio workflows with provider-specific consent and provenance.
+- Optional Poly Haven, Horrd, Sketchfab, Tripo, Meshy, local TripoSR, and self-hosted studio workflows with provider-specific consent and provenance.
 
 ## Quick Start
 
@@ -162,6 +162,7 @@ Every provider is optional. Turning off **Allow Third-Party Uploads** disables h
 | Provider | Use it for | Setup |
 | --- | --- | --- |
 | [Poly Haven](https://polyhaven.com/) | CC0 HDRIs, PBR textures, and models. | No key required. |
+| [Horrd](https://horrd.com/developers/) | Search original CC0 models and cache checksum-verified GLBs for preview import. | No key. Downloads share a [daily public IP quota](https://horrd.com/v1/quota). |
 | [Sketchfab](https://sketchfab.com/) | Public model search and authenticated glTF downloads with attribution and license provenance. | Search needs no key; downloads need a Sketchfab API token. |
 | [Tripo](https://platform.tripo3d.ai/) | Hosted single-image and calibrated multi-view image-to-3D jobs. | API key plus **Allow Third-Party Uploads**. Hosted jobs require explicit spend approval in Blender. |
 | [Meshy](https://docs.meshy.ai/en/api) | Hosted single-image and multi-image generation with Meshy 7, Meshy T2 Smart Topology, remeshing, textures, and thumbnails. | API key plus **Allow Third-Party Uploads**. Hosted jobs require explicit spend approval in Blender. |

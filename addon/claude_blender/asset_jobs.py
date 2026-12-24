@@ -333,6 +333,22 @@ def _validate_poly_haven(args):
     return ""
 
 
+def _validate_horrd(args):
+    if not external_assets.valid_horrd_id(args.get("asset_id")):
+        return "A valid Horrd asset_id is required"
+    if args.get("api_token") or args.get("model_password"):
+        return "Horrd does not accept credentials"
+    # The subprocess runs with --online-mode. Check consent in the parent first.
+    refusal = external_assets._online_access_error("Horrd")
+    return refusal["message"] if refusal else ""
+
+
+def _redact_horrd(args):
+    return {"provider": "horrd", "asset_id": args["asset_id"],
+            "cache_dir": str(args.get("cache_dir") or ""),
+            "timeout": _bounded_int(args.get("timeout"), 60, minimum=1, maximum=300)}
+
+
 def _validate_sketchfab(args):
     if not str(args.get("uid") or "").strip():
         return "uid is required for Sketchfab jobs"
@@ -404,6 +420,12 @@ def _validate_generation(provider, args):
 # that forgets is the one that quietly charges someone. A test asserts the key
 # is present for every entry.
 JOB_PROVIDER_SPECS = {
+    "horrd": {
+        "validate": _validate_horrd,
+        "redact": _redact_horrd,
+        "secrets": (),
+        "spends_money": False,
+    },
     "poly_haven": {
         "validate": _validate_poly_haven,
         "redact": _redact_poly_haven,
@@ -992,7 +1014,7 @@ def start_external_asset_download(
 
     if worker_type == "in_process_thread":
         thread_args = dict(args)
-        if provider in {"poly_haven", "sketchfab"}:
+        if provider in {"poly_haven", "sketchfab", "horrd"}:
             thread_args["cache_dir"] = str(thread_args.get("cache_dir") or external_assets._default_cache_dir())
         thread = threading.Thread(
             target=_run_download_job,

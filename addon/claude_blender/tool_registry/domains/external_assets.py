@@ -18,6 +18,18 @@ SKETCHFAB_PROVENANCE_SCHEMA = {
 }
 
 
+HORRD_SEARCH_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "query": {"type": "string", "minLength": 1, "maxLength": 200},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 50},
+        "timeout": {"type": "integer", "minimum": 1, "maximum": 30},
+    },
+    "required": ["query"],
+    "additionalProperties": False,
+}
+
+
 SPECS = tuple(ToolSpec(**payload) for payload in [{'name': 'list_poly_haven_categories',
   'description': 'List Poly Haven catalog categories for HDRIs, textures, and models. Returns metadata only; it does '
                  'not download or import assets.',
@@ -190,6 +202,21 @@ SPECS = tuple(ToolSpec(**payload) for payload in [{'name': 'list_poly_haven_cate
   'groups': ('external_assets',),
   'exposure': 'catalog',
   'owner': 'external_assets'},
+ {'name': 'search_horrd_models',
+  'description': 'Send a short object name to horrd.com for CC0 model IDs, source pages and thumbnails. '
+                 'Use the chosen asset_id with start_external_asset_download and provider horrd.',
+  'input_schema': HORRD_SEARCH_SCHEMA,
+  'contract': {'description': 'Search Horrd CC0 model metadata without downloading or importing files',
+               'mutates_scene': False,
+               'permissions': ['network'],
+               'supports_headless': True,
+               'timeout_seconds': 30,
+               'input_schema': HORRD_SEARCH_SCHEMA},
+  'handler_key': 'search_horrd_models',
+  'order': 1675,
+  'groups': ('external_assets',),
+  'exposure': 'catalog',
+  'owner': 'external_assets'},
  {'name': 'search_sketchfab_models',
   'description': "Search Sketchfab's public model catalog and return viewer, author, license, thumbnail, and "
                  'downloadability metadata. Returns metadata only; it does not download or import assets.',
@@ -344,13 +371,13 @@ SPECS = tuple(ToolSpec(**payload) for payload in [{'name': 'list_poly_haven_cate
   'exposure': 'catalog',
   'owner': 'external_assets'},
  {'name': 'start_external_asset_download',
-  'description': 'Default client path: start an asynchronous external asset download/cache job for Poly Haven or '
+  'description': 'Default client path: start an asynchronous external asset download/cache job for Horrd, Poly Haven or '
                  'Sketchfab. Use this for any normal asset download/cache or import request. Returns immediately with '
                  'a job id; poll get_external_asset_job_status until completed or failed, then queue scene import with '
                  'start_external_asset_import_job.',
   'input_schema': {'type': 'object',
-                   'properties': {'provider': {'type': 'string', 'enum': ['poly_haven', 'sketchfab']},
-                                  'asset_id': {'type': 'string', 'description': 'Poly Haven asset id.'},
+                   'properties': {'provider': {'type': 'string', 'enum': ['poly_haven', 'sketchfab', 'horrd']},
+                                  'asset_id': {'type': 'string', 'description': 'Poly Haven or Horrd asset id.'},
                                   'uid': {'type': 'string', 'description': 'Sketchfab model uid.'},
                                   'asset_type': {'type': 'string', 'enum': ['', 'all', 'hdris', 'textures', 'models']},
                                   'resolution': {'type': 'string'},
@@ -374,7 +401,7 @@ SPECS = tuple(ToolSpec(**payload) for payload in [{'name': 'list_poly_haven_cate
                    'required': ['provider'],
                    'additionalProperties': False},
   'contract': {'description': 'Default client path for asset downloads/imports: start an asynchronous external asset '
-                              'download/cache job for Poly Haven or Sketchfab and return immediately with a job id',
+                              'download/cache job for Horrd, Poly Haven or Sketchfab and return immediately with a job id',
                'mutates_scene': False,
                'has_side_effects': True,
                'permissions': ['network', 'files:write'],
@@ -391,8 +418,8 @@ SPECS = tuple(ToolSpec(**payload) for payload in [{'name': 'list_poly_haven_cate
                                     'message': 'If startup times out, check bridge status and then poll '
                                                'get_external_asset_job_status before starting another asset job.'},
                'input_schema': {'type': 'object',
-                                'properties': {'provider': {'type': 'string', 'enum': ['poly_haven', 'sketchfab']},
-                                               'asset_id': {'type': 'string', 'description': 'Poly Haven asset id.'},
+                                'properties': {'provider': {'type': 'string', 'enum': ['poly_haven', 'sketchfab', 'horrd']},
+                                               'asset_id': {'type': 'string', 'description': 'Poly Haven or Horrd asset id.'},
                                                'uid': {'type': 'string', 'description': 'Sketchfab model uid.'},
                                                'asset_type': {'type': 'string',
                                                               'enum': ['', 'all', 'hdris', 'textures', 'models']},

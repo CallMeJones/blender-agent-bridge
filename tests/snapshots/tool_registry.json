@@ -1,5 +1,5 @@
 {
-  "catalog_tool_count": 251,
+  "catalog_tool_count": 252,
   "contracts": {
     "adaptive_remesh": {
       "description": "Adaptively refine sculpt topology by subdividing edges that exceed a bounded local target derived from edge length, semantic-region weight, and face curvature. Retains interpolated semantic point attributes, optionally relaxes spacing and projects vertices back to the source surface, and enforces input, per-pass, and result vertex limits. This is a form-preserving refinement pass; it does not decimate or promise production retopology.",
@@ -14492,7 +14492,8 @@
             "enum": [
               "",
               "poly_haven",
-              "sketchfab"
+              "sketchfab",
+              "horrd"
             ],
             "type": "string"
           },
@@ -16535,6 +16536,53 @@
         "type": "object"
       }
     },
+    "search_horrd_models": {
+      "description": "Send a short object name to horrd.com for CC0 model IDs, source pages and thumbnails. Use the chosen asset_id with start_external_asset_download and provider horrd.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "timeout": {
+            "maximum": 30,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "mutates_scene": false,
+      "output_schema": {
+        "additionalProperties": true,
+        "properties": {
+          "message": {
+            "description": "Human-readable status or error message",
+            "type": "string"
+          },
+          "ok": {
+            "description": "Whether the tool completed successfully",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "permissions": [
+        "network"
+      ],
+      "supports_headless": true,
+      "timeout_seconds": 30
+    },
     "search_poly_haven_assets": {
       "description": "Search Poly Haven's CC0 asset catalog and return source URLs plus API file URLs. Returns metadata only; it does not download or import assets.",
       "input_schema": {
@@ -17952,7 +18000,7 @@
       "supports_headless": true
     },
     "start_external_asset_download": {
-      "description": "Default client path: start an asynchronous external asset download/cache job for Poly Haven or Sketchfab. Use this for any normal asset download/cache or import request. Returns immediately with a job id; poll get_external_asset_job_status until completed or failed, then queue scene import with start_external_asset_import_job.",
+      "description": "Default client path: start an asynchronous external asset download/cache job for Horrd, Poly Haven or Sketchfab. Use this for any normal asset download/cache or import request. Returns immediately with a job id; poll get_external_asset_job_status until completed or failed, then queue scene import with start_external_asset_import_job.",
       "duration_hint": "Returns quickly; the background asset job may continue downloading, extracting, and validating cache files. Poll get_external_asset_job_status until completed or failed before starting a queued import.",
       "has_side_effects": true,
       "input_schema": {
@@ -17963,7 +18011,7 @@
             "type": "string"
           },
           "asset_id": {
-            "description": "Poly Haven asset id.",
+            "description": "Poly Haven or Horrd asset id.",
             "type": "string"
           },
           "asset_type": {
@@ -18024,7 +18072,8 @@
           "provider": {
             "enum": [
               "poly_haven",
-              "sketchfab"
+              "sketchfab",
+              "horrd"
             ],
             "type": "string"
           },
@@ -30872,7 +30921,8 @@
             "enum": [
               "",
               "poly_haven",
-              "sketchfab"
+              "sketchfab",
+              "horrd"
             ],
             "type": "string"
           },
@@ -33332,6 +33382,34 @@
       "name": "import_poly_haven_asset"
     },
     {
+      "description": "Send a short object name to horrd.com for CC0 model IDs, source pages and thumbnails. Use the chosen asset_id with start_external_asset_download and provider horrd.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "timeout": {
+            "maximum": 30,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "search_horrd_models"
+    },
+    {
       "description": "Search Sketchfab's public model catalog and return viewer, author, license, thumbnail, and downloadability metadata. Returns metadata only; it does not download or import assets.",
       "input_schema": {
         "additionalProperties": false,
@@ -33489,7 +33567,7 @@
       "name": "import_sketchfab_model"
     },
     {
-      "description": "Default client path: start an asynchronous external asset download/cache job for Poly Haven or Sketchfab. Use this for any normal asset download/cache or import request. Returns immediately with a job id; poll get_external_asset_job_status until completed or failed, then queue scene import with start_external_asset_import_job.",
+      "description": "Default client path: start an asynchronous external asset download/cache job for Horrd, Poly Haven or Sketchfab. Use this for any normal asset download/cache or import request. Returns immediately with a job id; poll get_external_asset_job_status until completed or failed, then queue scene import with start_external_asset_import_job.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -33498,7 +33576,7 @@
             "type": "string"
           },
           "asset_id": {
-            "description": "Poly Haven asset id.",
+            "description": "Poly Haven or Horrd asset id.",
             "type": "string"
           },
           "asset_type": {
@@ -33559,7 +33637,8 @@
           "provider": {
             "enum": [
               "poly_haven",
-              "sketchfab"
+              "sketchfab",
+              "horrd"
             ],
             "type": "string"
           },
@@ -35007,6 +35086,7 @@
       "inspect_poly_haven_asset_files",
       "download_poly_haven_asset",
       "import_poly_haven_asset",
+      "search_horrd_models",
       "search_sketchfab_models",
       "download_sketchfab_model",
       "import_sketchfab_model",
@@ -35209,7 +35289,7 @@
       "organize_scene_for_production"
     ]
   },
-  "registry_digest": "5a42e672d6e95eb9551e227e4a35f22468a1c3a54a85cc1449591000e3833403",
+  "registry_digest": "f420f3bf0bc5a8e5a34d6fd4be1f3f6eae05a8294e9134685cbdc9556c80bafe",
   "schema_version": 1,
   "specs": [
     {
@@ -52631,7 +52711,8 @@
               "enum": [
                 "",
                 "poly_haven",
-                "sketchfab"
+                "sketchfab",
+                "horrd"
               ],
               "type": "string"
             },
@@ -52674,7 +52755,8 @@
             "enum": [
               "",
               "poly_haven",
-              "sketchfab"
+              "sketchfab",
+              "horrd"
             ],
             "type": "string"
           },
@@ -57721,6 +57803,88 @@
     },
     {
       "contract": {
+        "description": "Search Horrd CC0 model metadata without downloading or importing files",
+        "input_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "query": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "timeout": {
+              "maximum": 30,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "type": "object"
+        },
+        "mutates_scene": false,
+        "permissions": [
+          "network"
+        ],
+        "supports_headless": true,
+        "timeout_seconds": 30
+      },
+      "description": "Send a short object name to horrd.com for CC0 model IDs, source pages and thumbnails. Use the chosen asset_id with start_external_asset_download and provider horrd.",
+      "exposure": "catalog",
+      "groups": [
+        "external_assets"
+      ],
+      "handler_key": "search_horrd_models",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "timeout": {
+            "maximum": 30,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "search_horrd_models",
+      "order": 1675,
+      "output_schema": {
+        "additionalProperties": true,
+        "properties": {
+          "message": {
+            "description": "Human-readable status or error message",
+            "type": "string"
+          },
+          "ok": {
+            "description": "Whether the tool completed successfully",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "owner": "external_assets"
+    },
+    {
+      "contract": {
         "description": "Search Sketchfab's public model catalog and return viewer/license metadata without downloading or importing assets",
         "input_schema": {
           "additionalProperties": false,
@@ -58074,7 +58238,7 @@
     },
     {
       "contract": {
-        "description": "Default client path for asset downloads/imports: start an asynchronous external asset download/cache job for Poly Haven or Sketchfab and return immediately with a job id",
+        "description": "Default client path for asset downloads/imports: start an asynchronous external asset download/cache job for Horrd, Poly Haven or Sketchfab and return immediately with a job id",
         "duration_hint": "Returns quickly; the background asset job may continue downloading, extracting, and validating cache files. Poll get_external_asset_job_status until completed or failed before starting a queued import.",
         "has_side_effects": true,
         "input_schema": {
@@ -58085,7 +58249,7 @@
               "type": "string"
             },
             "asset_id": {
-              "description": "Poly Haven asset id.",
+              "description": "Poly Haven or Horrd asset id.",
               "type": "string"
             },
             "asset_type": {
@@ -58125,7 +58289,8 @@
             "provider": {
               "enum": [
                 "poly_haven",
-                "sketchfab"
+                "sketchfab",
+                "horrd"
               ],
               "type": "string"
             },
@@ -58169,7 +58334,7 @@
         },
         "timeout_seconds": 30
       },
-      "description": "Default client path: start an asynchronous external asset download/cache job for Poly Haven or Sketchfab. Use this for any normal asset download/cache or import request. Returns immediately with a job id; poll get_external_asset_job_status until completed or failed, then queue scene import with start_external_asset_import_job.",
+      "description": "Default client path: start an asynchronous external asset download/cache job for Horrd, Poly Haven or Sketchfab. Use this for any normal asset download/cache or import request. Returns immediately with a job id; poll get_external_asset_job_status until completed or failed, then queue scene import with start_external_asset_import_job.",
       "exposure": "compact_direct",
       "groups": [
         "external_assets"
@@ -58183,7 +58348,7 @@
             "type": "string"
           },
           "asset_id": {
-            "description": "Poly Haven asset id.",
+            "description": "Poly Haven or Horrd asset id.",
             "type": "string"
           },
           "asset_type": {
@@ -58244,7 +58409,8 @@
           "provider": {
             "enum": [
               "poly_haven",
-              "sketchfab"
+              "sketchfab",
+              "horrd"
             ],
             "type": "string"
           },
@@ -61603,5 +61769,5 @@
       "owner": "retopology"
     }
   ],
-  "tool_count": 252
+  "tool_count": 253
 }

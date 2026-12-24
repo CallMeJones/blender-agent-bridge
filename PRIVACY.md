@@ -18,7 +18,9 @@ Audit entries record tool names, success/failure status, risk labels, and redact
 
 ## Data Leaving The Machine
 
-The add-on does not send your scene, prompts, screenshots, or any other data to a model provider. User-triggered outbound requests can fetch official Blender documentation, search or download CC0 assets from Poly Haven, and search or download models from Sketchfab. Sketchfab downloads require an API token supplied per call or through the external MCP client's server environment.
+The add-on does not send your scene, prompts, screenshots, or any other data to a model provider. User-triggered outbound requests can fetch official Blender documentation, search or download CC0 assets from Poly Haven or Horrd, and search or download models from Sketchfab. Sketchfab downloads require an API token supplied per call or through the external MCP client's server environment.
+
+For Horrd, use short generic queries such as “induction hob”. Search sends the query to horrd.com. Download jobs send the selected model ID to retrieve its metadata and GLB. No account or API key is used. The server sees the public IP for rate limiting. Do not include private project details in a search.
 
 `Copy Config with Sketchfab` accepts the token in a masked one-time dialog and places it in the clipboard config. The token is not saved in Blender preferences, `.blend` files, or audit logs. The clipboard and the external MCP client configuration then contain the token, so protect them according to the operating system and client's credential-handling guidance.
 

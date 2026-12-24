@@ -388,7 +388,7 @@ def start_generation_job(context, args):
             "ok": False,
             "message": "Provider %s is available but has no job implementation yet" % provider,
             "implemented_providers": [
-                name for name in asset_jobs.JOB_PROVIDER_NAMES if name not in ("poly_haven", "sketchfab")
+                name for name in asset_jobs.JOB_PROVIDER_NAMES if name not in ("poly_haven", "sketchfab", "horrd")
             ],
         }
 

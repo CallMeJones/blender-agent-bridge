@@ -76,7 +76,7 @@ check(
 implemented_generation = {
     spec.name for spec in generation_providers.PROVIDER_SPECS if spec.job_implemented
 }
-registered_generation = set(asset_jobs.JOB_PROVIDER_SPECS) - {"poly_haven", "sketchfab"}
+registered_generation = set(asset_jobs.JOB_PROVIDER_SPECS) - {"poly_haven", "sketchfab", "horrd"}
 check(
     "planned executable generation providers match the job registry",
     implemented_generation == registered_generation,
@@ -91,7 +91,7 @@ check(
     ),
 )
 check("tripo registered", "tripo" in asset_jobs.JOB_PROVIDER_SPECS)
-check("catalog providers retained", {"poly_haven", "sketchfab"} <= set(asset_jobs.JOB_PROVIDER_SPECS))
+check("catalog providers retained", {"poly_haven", "sketchfab", "horrd"} <= set(asset_jobs.JOB_PROVIDER_SPECS))
 
 rejected = asset_jobs.start_external_asset_download(None, provider="nope")
 check("unknown provider rejected", rejected.get("ok") is False)

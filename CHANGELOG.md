@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `search_horrd_models` for CC0 models. Pass the returned `asset_id` and `provider="horrd"` to `start_external_asset_download`, poll `get_external_asset_job_status`, then queue `start_external_asset_import_job` for a reversible preview. Use matching runtime and add-on builds because this changes the tool registry digest.
+
 ## 0.5.6 - 2026-08-11
 
 ### UI
