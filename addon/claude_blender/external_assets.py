@@ -315,6 +315,8 @@ class _ValidatedHTTPSHandler(urllib.request.HTTPSHandler):
 
 class _ExternalAssetRedirectHandler(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, request, fp, code, msg, headers, newurl):
+        if request.full_url.startswith(HORRD_ORIGIN + "/"):
+            raise ValueError("Horrd catalog and file redirects are not allowed")
         error = _external_url_validation_error(newurl)
         if error:
             raise ValueError(error)
@@ -805,6 +807,121 @@ def _download_file(
         "md5": md5,
         "sha256": _sha256_file(destination),
     }
+
+
+HORRD_ORIGIN = "https://horrd.com"
+HORRD_MAX_BYTES = 128 * 1024 * 1024
+
+
+def valid_horrd_id(asset_id):
+    return isinstance(asset_id, str) and bool(re.fullmatch(r"[A-Za-z0-9_-]{1,160}", asset_id))
+
+
+def _horrd_record(item):
+    return (isinstance(item, dict) and valid_horrd_id(item.get("id"))
+            and item.get("provider") == "horrd" and item.get("kind") == "Model"
+            and item.get("license") == "CC0-1.0")
+
+
+def _horrd_metadata(path, timeout):
+    url = HORRD_ORIGIN + path
+    refusal = _online_access_error("Horrd", url=url)
+    if refusal:
+        return None, refusal
+    request = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": USER_AGENT})
+    try:
+        with _urlopen_external(request, timeout=timeout) as response:
+            data = response.read(2 * 1024 * 1024 + 1)
+        if len(data) <= 2 * 1024 * 1024:
+            record = json.loads(data)
+            if isinstance(record, dict):
+                return record, None
+    except (OSError, ValueError, http.client.HTTPException) as exc:
+        # Never echo the request URL or search text in an error.
+        return None, {"ok": False, "message": f"Horrd metadata unavailable ({type(exc).__name__})"}
+    return None, {"ok": False, "message": "Invalid or oversized Horrd metadata"}
+
+
+def search_horrd_models(*, query, limit=20, timeout=15):
+    query = str(query or "").strip()
+    if not 1 <= len(query) <= 200:
+        return {"ok": False, "message": "Horrd requires a search phrase of 1 to 200 characters"}
+    limit = _bounded_limit(limit)
+    params = urllib.parse.urlencode({"q": query, "provider": "horrd", "kind": "Model", "limit": limit})
+    record, error = _horrd_metadata("/v1/assets?" + params, timeout)
+    if error:
+        return error
+    if not isinstance(record.get("items"), list):
+        return {"ok": False, "message": "Missing Horrd catalog results"}
+    models = []
+    for item in record["items"][:limit]:
+        if not _horrd_record(item) or not isinstance(item.get("files"), list) or "GLB" not in item["files"]:
+            continue
+        asset_id = item["id"]
+        preview = f"{HORRD_ORIGIN}/assets/files/{asset_id}-preview.png"
+        models.append({
+            "asset_id": asset_id,
+            "name": str(item.get("title") or asset_id)[:256],
+            "license": "CC0-1.0",
+            "source_url": f"{HORRD_ORIGIN}/asset/{asset_id}",
+            "thumbnail_url": preview if item.get("preview") == preview else "",
+        })
+    return {"ok": True, "message": "Horrd models searched", "provider": "horrd",
+            "count": len(models), "models": models}
+
+
+def _valid_horrd_glb(path, size, sha256):
+    """Require a self-contained GLB 2.0 before either caching or importing."""
+    try:
+        if not 0 < size <= HORRD_MAX_BYTES or os.path.getsize(path) != size or _sha256_file(path) != sha256:
+            return False
+        with open(path, "rb") as handle:
+            header = handle.read(20)
+            if header[:8] != b"glTF\x02\0\0\0" or header[16:] != b"JSON" or int.from_bytes(header[8:12], "little") != size:
+                return False
+            length = int.from_bytes(header[12:16], "little")
+            if length > min(size - 20, 8 * 1024 * 1024):
+                return False
+            doc = json.loads(handle.read(length))
+        return (isinstance(doc, dict) and all(
+            isinstance(doc.get(group, []), list)
+            and all(isinstance(entry, dict) and "uri" not in entry for entry in doc.get(group, []))
+            for group in ("buffers", "images")
+        ))
+    except (OSError, TypeError, ValueError):
+        return False
+
+
+def download_horrd_model(*, asset_id, cache_dir="", timeout=60, progress_callback=None):
+    if not valid_horrd_id(asset_id):
+        return {"ok": False, "message": "Invalid Horrd asset_id"}
+    model, error = _horrd_metadata("/v1/assets/" + asset_id, timeout)
+    if error:
+        return error
+    if not _horrd_record(model) or model["id"] != asset_id or not isinstance(model.get("files"), dict):
+        return {"ok": False, "message": "Expected a matching Horrd CC0 model"}
+    glb = model["files"].get("GLB")
+    url = f"{HORRD_ORIGIN}/assets/files/{asset_id}-model.glb"
+    if not isinstance(glb, dict) or glb.get("url") != url:
+        return {"ok": False, "message": "Missing or unexpected Horrd GLB URL"}
+    size, digest = glb.get("bytes"), glb.get("sha256")
+    if (type(size) is not int or not 0 < size <= HORRD_MAX_BYTES
+            or not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)):
+        return {"ok": False, "message": "Missing checksum or invalid Horrd file size"}
+    directory = _asset_cache_dir("horrd", asset_id, cache_dir)
+    path = os.path.join(directory, digest + ".glb")
+    result = _download_file(url, path, expected_size=size, timeout=timeout, progress_callback=progress_callback)
+    if not result.get("ok"):
+        return result
+    if not _valid_horrd_glb(path, size, digest):
+        _remove_download_file(path)
+        return {"ok": False, "message": "Horrd GLB failed integrity or embedded resource checks"}
+    return _write_manifest(directory, {
+        "ok": True, "message": "Horrd model cached", "provider": "horrd", "asset_id": asset_id,
+        "asset_type": "models", "model_name": str(model.get("title") or asset_id)[:256],
+        "license": "CC0-1.0", "source_url": f"{HORRD_ORIGIN}/asset/{asset_id}",
+        "import_file": path, "downloaded_files": [result],
+    })
 
 
 def _poly_haven_type(asset_type):
@@ -1937,6 +2054,14 @@ def import_cached_asset(
         if resolved_type == "models":
             return _apply_model_import(context, manifest, label=label, allow_duplicate=allow_duplicate)
         return {"ok": False, "message": f"Unsupported Poly Haven import type: {resolved_type}", "manifest": manifest}
+    if provider == "horrd":
+        files = manifest.get("downloaded_files")
+        entry = files[0] if isinstance(files, list) and len(files) == 1 else None
+        path = manifest.get("import_file")
+        if (not isinstance(entry, dict) or not isinstance(path, str) or not path.endswith(".glb")
+                or entry.get("path") != path or not _valid_horrd_glb(path, entry.get("size"), entry.get("sha256"))):
+            return {"ok": False, "message": "Invalid or changed Horrd cache file"}
+        return _apply_model_import(context, manifest, label=label, allow_duplicate=allow_duplicate)
     if provider == "sketchfab" or manifest.get("generation"):
         # Generated assets share Sketchfab's single-model shape: one import_file
         # plus a downloaded_files entry. Keying off the generation block covers
@@ -2423,7 +2548,7 @@ def _cache_asset_records(root):
         manifest_path = os.path.join(current_root, "asset_manifest.json")
         manifest = _read_manifest(manifest_path)
         provider = str(manifest.get("provider") or "").strip().lower()
-        if provider not in {"poly_haven", "sketchfab"}:
+        if provider not in {"poly_haven", "sketchfab", "horrd"}:
             continue
         declared_cache_dir = str(manifest.get("cache_dir") or "").strip()
         if declared_cache_dir and os.path.abspath(declared_cache_dir) != os.path.abspath(current_root):

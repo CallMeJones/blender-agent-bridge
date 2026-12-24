@@ -410,6 +410,7 @@ EXTERNAL_ASSET_STRONG_ROUTE_TERMS = {
     "poly haven",
     "polyhaven",
     "queued import",
+    "horrd",
     "sketchfab",
 }
 
@@ -460,6 +461,7 @@ EXTERNAL_ASSET_DIRECT_TERMS = {
 EXTERNAL_ASSET_WORKFLOW_TOOLS = {
     "search_poly_haven_assets",
     "inspect_poly_haven_asset_files",
+    "search_horrd_models",
     "search_sketchfab_models",
     "start_external_asset_download",
     "get_external_asset_job_status",
@@ -664,6 +666,7 @@ def _tool_category(tool):
         "inspect_poly_haven_asset_files",
         "download_poly_haven_asset",
         "import_poly_haven_asset",
+        "search_horrd_models",
         "search_sketchfab_models",
         "download_sketchfab_model",
         "import_sketchfab_model",
@@ -1267,7 +1270,7 @@ def _score_tool_match(tool, query):
             score += 850
         elif name == "prepare_imported_asset_presentation":
             score += 780
-        elif name in {"search_poly_haven_assets", "search_sketchfab_models", "inspect_poly_haven_asset_files"}:
+        elif name in {"search_poly_haven_assets", "search_sketchfab_models", "search_horrd_models", "inspect_poly_haven_asset_files"}:
             score += 600
         elif name in EXTERNAL_ASSET_WORKFLOW_TOOLS:
             score += 350

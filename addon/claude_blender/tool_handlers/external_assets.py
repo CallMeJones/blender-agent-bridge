@@ -59,6 +59,14 @@ def import_poly_haven_asset(context, args):
     )
 
 
+def search_horrd_models(context, args):
+    return external_assets.search_horrd_models(
+        query=args.get("query"),
+        limit=_bounded_int(args.get("limit"), 20, minimum=1, maximum=50),
+        timeout=_bounded_int(args.get("timeout"), 15, minimum=1, maximum=30),
+    )
+
+
 def search_sketchfab_models(context, args):
     return external_assets.search_sketchfab_models(
         query=str(args.get("query") or ""),

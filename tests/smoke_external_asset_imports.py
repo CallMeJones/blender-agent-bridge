@@ -494,6 +494,35 @@ def main():
         assert observed_timeouts[-2:] == [("fetch_json_with_headers", 300), ("download_file", 300)], observed_timeouts
         assert live_preview.revert(bpy.context)["ok"] is True
 
+        # In standalone tests factory-startup is offline. Refuse before
+        # creating a network-enabled child or writing a credential into a job.
+        with external_assets.network_access_scope((False, True)):
+            refused = _execute(bpy.context, "start_external_asset_download", {
+                "provider": "horrd", "asset_id": "plant", "cache_dir": cache_dir,
+            })
+            assert not refused["ok"] and "offline" in refused["message"], refused
+        assert asset_jobs._validate_horrd({"asset_id": "plant", "api_token": "unexpected"})
+        assert "api_token" not in asset_jobs._redact_horrd({"asset_id": "plant", "api_token": "unexpected"})
+
+        fixture = b'glTF\x02\0\0\0\x18\0\0\0\x04\0\0\0JSON{}  '
+        horrd_dir = external_assets._asset_cache_dir("horrd", "plant", cache_dir)
+        fixture_path = os.path.join(horrd_dir, "fixture.glb")
+        with open(fixture_path, "wb") as handle:
+            handle.write(fixture)
+        manifest = {
+            "ok": True, "provider": "horrd", "asset_id": "plant", "asset_type": "models",
+            "source_url": "https://horrd.com/asset/plant", "license": "CC0-1.0",
+            "import_file": fixture_path, "downloaded_files": [{
+                "path": fixture_path, "size": len(fixture), "sha256": hashlib.sha256(fixture).hexdigest(),
+            }],
+        }
+        manifest = external_assets._write_manifest(horrd_dir, manifest)
+        imported = external_assets.import_cached_asset(bpy.context, manifest=manifest)
+        assert imported["ok"] and "SmokeImportedModel" in imported["imported_objects"], imported
+        assert bpy.data.objects["SmokeImportedModel"][external_assets.ASSET_SOURCE_URL_PROPERTY] == manifest["source_url"]
+        assert live_preview.revert(bpy.context)["ok"]
+        assert bpy.data.objects.get("SmokeImportedModel") is None
+
         async_poly = _execute(
             bpy.context,
             "start_external_asset_download",

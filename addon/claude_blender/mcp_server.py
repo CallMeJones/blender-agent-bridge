@@ -613,8 +613,8 @@ PROMPTS = {
         "template": (
             "Handle this Blender external asset task through the async job workflow: {goal}\n\n"
             "Use list_poly_haven_categories, search_poly_haven_assets, inspect_poly_haven_asset_files, "
-            "or search_sketchfab_models for discovery. For any download/cache or import request, first choose "
-            "a concrete Poly Haven asset_id or Sketchfab uid, then call start_external_asset_download and "
+            "search_horrd_models (only send generic object names), or search_sketchfab_models for discovery. For any download/cache or import request, first choose "
+            "a concrete Horrd or Poly Haven asset_id or Sketchfab uid, then call start_external_asset_download and "
             "poll get_external_asset_job_status until completed or failed. Then call start_external_asset_import_job for scene import and poll "
             "get_external_asset_import_job_status until completed or failed. After import completes, call "
             "prepare_imported_asset_presentation with imported_object_names from the import result before "

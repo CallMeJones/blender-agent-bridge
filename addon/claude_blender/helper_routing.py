@@ -372,6 +372,7 @@ OPERATIONAL_HELPER_REQUEST_TERMS = {
     "render passes",
     "shader aov",
     "studio shot",
+    "horrd",
     "sketchfab",
     "validate render",
     "validate model",
@@ -1001,6 +1002,7 @@ HELPER_FIRST_SCRIPT_RULES = (
         "terms": {
             "poly haven",
             "polyhaven",
+            "horrd",
             "sketchfab",
             "external asset",
             "asset download",
@@ -1019,6 +1021,7 @@ HELPER_FIRST_SCRIPT_RULES = (
         "recommended_tools": [
             "plan_asset_import_workflow",
             "search_poly_haven_assets",
+            "search_horrd_models",
             "search_sketchfab_models",
             "start_external_asset_download",
             "get_external_asset_job_status",

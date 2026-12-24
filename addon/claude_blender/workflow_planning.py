@@ -136,7 +136,7 @@ ADVANCED_WORKFLOW_DOMAINS = {
         "script_boundary": "Inspect first; persistent bake/free scripts may run only under active session trust and can block Blender while they execute.",
     },
     "asset_import": {
-        "keywords": {"external asset", "asset import", "import asset", "import model", "download asset", "poly haven", "polyhaven", "sketchfab", "hdri", "texture library"},
+        "keywords": {"external asset", "asset import", "import asset", "import model", "download asset", "poly haven", "polyhaven", "horrd", "sketchfab", "hdri", "texture library"},
         "tools": [
             "plan_asset_import_workflow",
             "search_poly_haven_assets",
@@ -1346,9 +1346,11 @@ def _planned_tool_call(
 
 def _infer_asset_provider(prompt, provider=""):
     requested = str(provider or "").strip().lower().replace("-", "_").replace(" ", "_")
-    if requested in {"poly_haven", "sketchfab"}:
+    if requested in {"poly_haven", "sketchfab", "horrd"}:
         return requested
     text = str(prompt or "").lower()
+    if "horrd" in text:
+        return "horrd"
     if "sketchfab" in text:
         return "sketchfab"
     return "poly_haven" if any(term in text for term in ("poly haven", "polyhaven", "hdri", "texture", "environment map")) else ""
@@ -1374,7 +1376,13 @@ def plan_asset_import_workflow(
     target_name = str(target_object_name or "").strip()
     target_exists = bool(target_name and bpy.data.objects.get(target_name))
     discovery_tools = []
-    if provider_key == "sketchfab":
+    if provider_key == "horrd":
+        if not asset_id_text:
+            discovery_tools.append(_planned_tool_call(
+                "search_horrd_models", {"query": "<short object name>"},
+                reason="Send only a short generic object name to Horrd and choose a CC0 model.",
+            ))
+    elif provider_key == "sketchfab":
         discovery_tools.append(
             _planned_tool_call(
                 "search_sketchfab_models",
@@ -1410,12 +1418,16 @@ def plan_asset_import_workflow(
         )
 
     provider_selection_required = not bool(provider_key)
-    asset_selection_required = (provider_key == "poly_haven" and not asset_id_text) or (provider_key == "sketchfab" and not uid_text)
+    asset_selection_required = (provider_key in {"poly_haven", "horrd"} and not asset_id_text) or (provider_key == "sketchfab" and not uid_text)
     selection_required = provider_selection_required or asset_selection_required
     if provider_selection_required:
         selection_fields = ["provider", "asset_id or uid"]
         selection_message = "Choose one discovered provider result before starting download/cache."
         selection_blocker = "provider and asset_id/uid are selected from discovery results"
+    elif provider_key == "horrd":
+        selection_fields = ["asset_id"]
+        selection_message = "Choose a Horrd asset_id before downloading."
+        selection_blocker = "Horrd asset_id is selected from discovery results"
     elif provider_key == "poly_haven":
         selection_fields = ["asset_id"]
         selection_message = "Choose a concrete Poly Haven asset_id before starting download/cache."
@@ -1579,6 +1591,7 @@ def plan_director_workflow(
             "import model",
             "poly haven",
             "polyhaven",
+            "horrd",
             "sketchfab",
             "texture library",
         },

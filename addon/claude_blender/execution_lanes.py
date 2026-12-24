@@ -10,7 +10,7 @@ from .tool_handlers import external_assets as assets_handler, generation
 
 NETWORK_TOOLS = frozenset({
     "list_poly_haven_categories", "search_poly_haven_assets",
-    "inspect_poly_haven_asset_files", "search_sketchfab_models",
+    "inspect_poly_haven_asset_files", "search_sketchfab_models", "search_horrd_models",
     "download_poly_haven_asset", "download_sketchfab_model",
 })
 IMPORT_TOOLS = frozenset({"import_poly_haven_asset", "import_sketchfab_model"})

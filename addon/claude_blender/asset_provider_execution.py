@@ -18,6 +18,13 @@ def _download_poly_haven(config, args, credentials, progress_callback):
         progress_callback=progress_callback,
     )
 
+def _download_horrd(config, args, credentials, progress_callback):
+    return external_assets.download_horrd_model(
+        asset_id=args.get("asset_id"), cache_dir=str(args.get("cache_dir") or ""),
+        timeout=args["timeout"], progress_callback=progress_callback,
+    )
+
+
 def _download_sketchfab(config, args, credentials, progress_callback):
     return external_assets.download_sketchfab_model(
         uid=str(args.get("uid") or ""),
@@ -54,6 +61,7 @@ def _generate_provider(provider):
     return generate
 
 WORKER_DISPATCH = {
+    "horrd": _download_horrd,
     "poly_haven": _download_poly_haven,
     "sketchfab": _download_sketchfab,
     "tripo": _generate_provider("tripo"),
@@ -75,7 +83,7 @@ def execute(config, args, *, credentials, progress_callback=None, is_cancelled=l
         if not is_cancelled() and progress_callback:
             progress_callback(update)
     clean_args = {key: value for key, value in args.items() if key not in {"api_token", "api_key", "model_password"}}
-    if provider in {"poly_haven", "sketchfab"}:
+    if provider in {"poly_haven", "sketchfab", "horrd"}:
         default = 120 if provider == "sketchfab" else 60
         clean_args["timeout"] = max(1, min(300, int(clean_args.get("timeout") or default)))
     worker_config = dict(config, _is_cancelled=is_cancelled) if clean_args.get("job_kind") == "retopology" else config
